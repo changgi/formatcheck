@@ -1,0 +1,22 @@
+{
+  "name": "Formatcheck — 이관 포맷 위험 판정",
+  "short_name": "Formatcheck",
+  "description": "이관 전 파일 목록에서 폐기 위험·독점 규격·손실 압축·암호·선언 불일치를 가려 우선순위와 대상 포맷을 냅니다.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f2e9",
+  "theme_color": "#22304d",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formatcheck — 이관 전 포맷 위험을 가린다</title>
+<meta name="description" content="파일 목록 한 장을 넣으면 포맷마다 폐기 위험·독점 규격·손실 압축·암호·선언 불일치를 가려 이관 우선순위와 대상 포맷을 냅니다. 목록은 브라우저를 떠나지 않습니다.">
+<link rel="canonical" href="https://changgi.github.io/formatcheck/">
+<meta name="theme-color" content="#f5f2e9">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Formatcheck">
+<meta property="og:title" content="이관 전에, 20년 뒤에도 열리는 파일인지부터">
+<meta property="og:description" content="폐기 위험·독점 규격·손실 압축·암호·선언 불일치를 파일 번호로 짚고 이관 계획을 세웁니다.">
+<meta property="og:url" content="https://changgi.github.io/formatcheck/">
+<meta property="og:image" content="https://changgi.github.io/formatcheck/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Formatcheck 화면 — 이관 목록 14건의 포맷 위험과 71.9 C 판정">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Formatcheck — 이관 전 포맷 위험을 가린다">
+<meta name="twitter:description" content="포맷별 위험과 이관 계획을 한 화면에서. 목록은 브라우저 안에서만.">
+<meta name="twitter:image" content="https://changgi.github.io/formatcheck/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/app.css" as="style">
+<link rel="stylesheet" href="assets/app.css">
+<script src="i18n.js" data-base="ko" data-slot=".topbar__inner" data-ink="dark" defer></script>
+<style>
+  :focus-visible { outline: 2px solid #a13f26; outline-offset: 2px; }
+  a, button, input, select, textarea, summary, [role="button"] { touch-action: manipulation; }
+  html { overflow-x: clip; }
+  textarea { width: 100%; max-width: 100%; }
+  .path { font-family: var(--sans); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .bars { display: grid; gap: 10px; }
+  .bar { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 10px; font-size: 14px; }
+  .bar__track { height: 12px; border-radius: 6px; background: var(--rule-2); overflow: hidden; }
+  .bar__track i { display: block; height: 100%; border-radius: 6px; }
+  .bar b { font-variant-numeric: tabular-nums; text-align: right; }
+  .plancard { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 14px 16px; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 10px; }
+  .plancard__num { font: 700 20px/1 var(--mono); color: var(--signal); }
+  .plancard h3 { margin: 0 0 4px; font-size: 16px; }
+  .plancard p { margin: 0; font-size: 14px; color: var(--muted); }
+  .plancard .files { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-top: 4px; overflow-wrap: anywhere; }
+  @media (max-width: 780px) { .bar { grid-template-columns: 76px 1fr 36px; } }
+  @media print { .topbar, .hero .cta-row, .toolbar, .segmented, .skip { display: none; } }
+</style>
+<script id="lang-boot">
+/* 언어를 첫 페인트 전에 정한다 — ?lang → localStorage → 시간대·브라우저 언어. */
+(function () {
+  try {
+    var p = new URLSearchParams(location.search).get('lang');
+    var s = null;
+    try { s = localStorage.getItem('i18n-lang'); } catch (e) {}
+    var l = (p === 'en' || p === 'ko') ? p : (s === 'en' || s === 'ko') ? s :
+      ((Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul' ||
+        String(navigator.language || '').toLowerCase().indexOf('ko') === 0) ? 'ko' : 'en');
+    document.documentElement.lang = l;
+    document.documentElement.setAttribute('data-lang', l);
+    document.documentElement.setAttribute('data-i18n-source', (p === 'en' || p === 'ko') ? 'url' : (s ? 'stored' : 'auto'));
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<a class="skip" href="#input">목록 넣기로 바로 가기</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="brand" href="./" aria-label="Formatcheck 홈">
+      <span class="brand__mark" aria-hidden="true">FC</span>
+      <span class="brand__name"><b>Formatcheck</b><span>이관 포맷 위험 판정</span></span>
+    </a>
+    <nav class="topnav" aria-label="주요 섹션">
+      <a href="#input">목록</a>
+      <a href="#scorecard">판정</a>
+      <a href="#formats">포맷</a>
+      <a href="#plan">계획</a>
+      <a href="#fixes">할 일</a>
+      <a href="#report">보고서</a>
+      <a href="#method">규칙</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="eyebrow">Formats, one list</p>
+      <h1 id="hero-title">이관 전에,<br>열리는 파일인지부터</h1>
+      <p class="lede">파일 목록 한 장이면 충분합니다. Formatcheck는 포맷마다 폐기 위험과 독점 규격, 손실 압축, 암호, 선언과 확장자의 불일치를 가려 파일 번호로 짚고, 어떤 파일부터 어떤 포맷으로 옮길지 순서를 세웁니다. 목록은 브라우저를 떠나지 않습니다.</p>
+      <div class="cta-row">
+        <button class="btn" id="sample-mixed" type="button">표본으로 판정하기</button>
+        <a class="btn ghost" href="#input">내 목록 넣기</a>
+        <a class="btn ghost" href="#method">판정 기준</a>
+      </div>
+      <ul class="proof">
+        <li><b>50+</b><span>포맷 지식</span></li>
+        <li><b>5</b><span>위험 등급</span></li>
+        <li><b>4</b><span>판정 축</span></li>
+        <li><b>0</b><span>전송</span></li>
+      </ul>
+    </div>
+
+    <div class="specimen" aria-label="표본 이관 목록 판정 요약">
+      <div class="specimen__head">
+        <b>표본 · 한빛기록원 이관 목록</b>
+        <span>14건 · 9포맷</span>
+      </div>
+      <div class="specimen__body">
+        <div class="specimen__best">
+          <span class="grade">D</span>
+          <span class="specimen__num">69.7</span>
+          <span class="specimen__unit">/ 100<br>위험 5건 · 조건부 3건</span>
+        </div>
+        <ul class="axis-mini" aria-label="네 축">
+          <li data-on="1"><i></i>권장 포맷</li>
+          <li data-on="1"><i></i>공개 규격</li>
+          <li data-on="1"><i></i>무손실</li>
+          <li data-on="0"><i></i>목록 정비</li>
+        </ul>
+        <table class="mini">
+          <thead><tr><th>포맷</th><th>상태</th><th>옮길 곳</th></tr></thead>
+          <tbody>
+            <tr><td>.doc</td><td>위험</td><td>PDF/A</td></tr>
+            <tr><td>.hwp</td><td>위험</td><td>PDF/A</td></tr>
+            <tr><td>.tif</td><td>권장</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="specimen__foot"><span>폐기 <b>0건</b></span><span>암호 <b>1건</b></span><span>불일치 <b>1건</b></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="input" class="sec" aria-labelledby="input-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">01 — 목록</p>
+      <h2 id="input-title">파일 목록을 그대로 붙여넣으세요</h2>
+      <p class="sec__lede">경로·포맷·크기·비고 네 열이면 충분하고, 한 줄에 경로 하나만 있어도 됩니다. 쉼표와 탭을 모두 받으며, 엑셀에서 복사한 표를 붙여넣어도 됩니다. 파일명만으로 확장자를 읽고, 선언한 포맷이 있으면 함께 대조합니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>이관 목록</h3>
+        <span class="panel__note" id="input-status">—</span>
+      </div>
+      <div class="toolbar">
+        <label class="file"><input type="file" id="file-input" accept=".csv,.tsv,.txt,text/csv,text/plain"><span>목록 파일 고르기</span></label>
+        <button class="btn small ghost" id="sample-mixed-2" type="button">표본 — 흔한 이관 목록</button>
+        <button class="btn small ghost" id="sample-clean" type="button">표본 — 정리된 목록</button>
+        <button class="btn small ghost" id="sample-legacy" type="button">표본 — 옛 포맷만</button>
+        <div class="toolbar__right">
+          <button class="btn small" id="run-btn" type="button">판정하기</button>
+          <button class="btn small ghost" id="clear-btn" type="button">비우기</button>
+        </div>
+      </div>
+      <label class="visually-hidden" for="doc-text">이관 파일 목록</label>
+      <textarea id="doc-text" cols="120" rows="10" spellcheck="false"></textarea>
+      <p class="hint" id="input-hint">머리글 <code>경로, 포맷, 크기, 비고</code> — 비고에 ‘암호·비밀번호’가 있으면 잠긴 파일로 셉니다. 목록과 파일은 전송되지 않고, 5MB까지 읽습니다.</p>
+    </div>
+  </div>
+</section>
+
+<section id="scorecard" class="sec sec--alt" aria-labelledby="score-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">02 — 판정</p>
+      <h2 id="score-title">무엇이 20년을 못 버티나</h2>
+      <p class="sec__lede">점수는 네 축의 합입니다. 점수와 별도로, 이 목록만으로는 알 수 없는 것(파일 안의 매크로·내장 개체, 실제로 열리는지)을 늘 함께 적습니다.</p>
+    </div>
+
+    <div class="score-grid">
+      <div class="panel score-panel">
+        <div class="panel__head"><h3>보존 준비 점수</h3><span class="panel__note" id="score-note">—</span></div>
+        <div class="score-big">
+          <span class="grade grade--lg" id="grade">—</span>
+          <span class="score-num" id="score">—</span>
+          <span class="score-unit">/ 100</span>
+        </div>
+        <div class="gate" id="gate">—</div>
+        <ul class="counts">
+          <li><b id="c-high">0</b><span>높음</span></li>
+          <li><b id="c-med">0</b><span>보통</span></li>
+          <li><b id="c-low">0</b><span>낮음</span></li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h3>네 축</h3><span class="panel__note" id="axes-note">—</span></div>
+        <div class="axes" id="axis-bars"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>발견한 것</h3>
+        <div class="segmented" role="group" aria-label="심각도 필터">
+          <button class="seg" data-sev="all" aria-pressed="true" type="button">전체</button>
+          <button class="seg" data-sev="high" aria-pressed="false" type="button">높음</button>
+          <button class="seg" data-sev="med" aria-pressed="false" type="button">보통</button>
+          <button class="seg" data-sev="low" aria-pressed="false" type="button">낮음</button>
+        </div>
+      </div>
+      <ul class="findings" id="findings" aria-live="polite"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="formats" class="sec" aria-labelledby="formats-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">03 — 포맷</p>
+      <h2 id="formats-title">어느 포맷이 얼마나 있나</h2>
+      <p class="sec__lede">위험한 등급부터 섭니다. 같은 포맷이라도 선언과 확장자가 어긋난 줄은 따로 확인해야 하므로, 표의 파일 번호를 보세요.</p>
+    </div>
+
+    <div class="score-grid">
+      <div class="panel">
+        <div class="panel__head"><h3>등급별 분포</h3><span class="panel__note" id="bars-note">—</span></div>
+        <div class="bars" id="fmt-bars"></div>
+      </div>
+      <div class="panel">
+        <div class="panel__head"><h3>한눈에</h3><span class="panel__note" id="kpi-note">—</span></div>
+        <ul class="vc-kpis">
+          <li><b id="k-files">0</b><span>파일</span></li>
+          <li><b id="k-formats">0</b><span>포맷</span></li>
+          <li><b id="k-risk">0</b><span>위험·폐기</span></li>
+          <li><b id="k-enc">0</b><span>잠긴 파일</span></li>
+        </ul>
+        <p class="hint">위험·폐기 비율이 25%를 넘으면 ‘먼저 옮길 것’으로 봅니다. 잠긴 파일은 열어 확인하기 전까지 보존 여부를 정할 수 없습니다.</p>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <table class="grid" id="fmt-table">
+        <thead><tr><th>포맷</th><th>이름</th><th>건수</th><th>상태</th><th>옮길 곳</th><th>파일 번호</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="plan" class="sec sec--alt" aria-labelledby="plan-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">04 — 계획</p>
+      <h2 id="plan-title">이 순서로 옮기세요</h2>
+      <p class="sec__lede">폐기 형식과 위험 형식부터, 같은 대상 포맷끼리 묶어 세웁니다. 옮긴 뒤에는 원본을 지우지 말고, 옮긴 파일이 열리는지와 내용이 같은지 확인한 뒤 처분을 정하세요.</p>
+    </div>
+    <div id="plan-list" aria-live="polite"></div>
+    <div class="panel">
+      <div class="panel__head"><h3>옮길 때 확인할 것</h3><span class="panel__note" id="plan-note">—</span></div>
+      <ol class="report" id="plan-checks"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="fixes" class="sec" aria-labelledby="fixes-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">05 — 할 일</p>
+      <h2 id="fixes-title">이번 주에 손댈 세 가지</h2>
+      <p class="sec__lede">점수를 가장 많이 잃은 축부터 정합니다. 확인이 끝나면 목록에 무엇을 적을지 함께 남깁니다.</p>
+    </div>
+    <div class="fixes" id="fix-cards"></div>
+    <div class="panel">
+      <div class="panel__head"><h3>확인 목록</h3><span class="panel__note" id="fix-note">—</span></div>
+      <ol class="report" id="fix-list"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="report" class="sec sec--alt" aria-labelledby="report-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">06 — 보고서</p>
+      <h2 id="report-title">숫자에 조건을 붙여</h2>
+      <p class="sec__lede">문장마다 그 숫자가 나온 조건(파일 수·포맷·판정 기준)을 함께 적습니다. 이 보고서는 파일이 열린다는 확인이 아니라, 어디를 확인할지 남기는 기록입니다.</p>
+    </div>
+    <div class="panel">
+      <ol class="report" id="report-body"></ol>
+      <div class="toolbar">
+        <button class="btn small ghost" id="copy-report" type="button">문장 복사</button>
+        <button class="btn small ghost" id="export-md" type="button">Markdown 저장</button>
+        <button class="btn small ghost" id="export-csv" type="button">CSV 저장</button>
+        <button class="btn small ghost" id="print-report" type="button">인쇄 · PDF</button>
+      </div>
+      <p class="hint" id="report-status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section id="method" class="sec" aria-labelledby="method-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">07 — 규칙</p>
+      <h2 id="method-title">무엇을 보고, 무엇은 보지 않는가</h2>
+    </div>
+
+    <div class="method">
+      <div class="mcard">
+        <span class="mnum">RULE 1</span>
+        <h3>공개 규격과 폐기 위험을 가른다</h3>
+        <p>PDF/A(ISO 19005), OpenDocument(ISO 26300), OOXML(ISO 29500), TIFF, FLAC처럼 공개 규격이 있고 무손실인 포맷을 권장으로 둡니다. 이진 오피스(doc·xls·ppt·hwp)와 윈도 메타파일처럼 프로그램과 버전에 매인 포맷은 위험으로 봅니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 2</span>
+        <h3>기관 기준이 더 엄하면 그것을 쓴다</h3>
+        <p>여기 담은 등급은 공개 규격과 보존 실무 문헌을 참고한 이 도구의 기준입니다. 기관의 전자기록물 보존 포맷 기준이 따로 있으면 그 기준을 우선하고, 이 화면은 확인할 자리를 짚는 데 쓰세요.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 3</span>
+        <h3>목록은 남지 않는다</h3>
+        <p>판정은 브라우저 안에서만 합니다. 목록을 저장하거나 어디로 보내지 않으며, 내려받는 보고서·CSV는 사용자가 직접 저장할 때만 만들어집니다. 표본은 모두 가상 기관의 가상 목록입니다.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d3b34" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <p>파일명의 확장자와 목록에 적힌 포맷만 봅니다. 파일 안을 열어 형식을 확인하지 않으므로, 확장자를 바꾼 파일이나 포맷 안에 매크로·내장 개체가 든 경우는 가리지 못합니다. 그 확인은 파일을 열어 보는 사람의 몫이고, 점수는 그 확인을 대신하지 않습니다.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <strong>Formatcheck</strong>
+        <p>이관 전 파일 목록에서 폐기 위험·독점 규격·손실 압축·암호·선언 불일치를 가려 이관 우선순위와 대상 포맷을 내는 정적 페이지입니다. 목록을 저장하거나 어디로 보내지 않습니다.</p>
+      </div>
+      <nav class="foot-links" aria-label="바닥글 링크">
+        <a href="https://github.com/changgi/formatcheck">GitHub 저장소</a>
+        <a href="https://github.com/changgi/formatcheck/blob/main/README.md">사용 안내</a>
+        <a href="https://github.com/changgi/formatcheck/blob/main/LICENSE">MIT 라이선스</a>
+        <a href="#method">판정 기준</a>
+        <a href="https://changgi.archives.ai.kr/">만든 사람</a>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 송창기 · MIT License · 개인정보 처리 없음(no server)</span>
+      <span>버전 <code>v1.0.0</code> · 외부 CDN 0 · 정적 페이지</span>
+    </div>
+  </div>
+</footer>
+
+<noscript>
+  <p style="padding:16px;background:#f8e7dd;color:#6f2f10">이 도구는 브라우저에서 목록을 셉니다. JavaScript를 켜 주세요.</p>
+</noscript>
+
+<script type="module" src="assets/app.js?v=20261209a"></script>
+</body>
+</html>
