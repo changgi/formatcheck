@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브 실조작 검증 — https://changgi.github.io/recode/ 에서 직접 눌러 확인한다.
+"""라이브 실조작 검증 — https://changgi.github.io/formatcheck/ 에서 직접 눌러 확인한다.
 
 사용법: python3 scripts/live_check.py [URL]
 """
@@ -23,7 +23,7 @@ HANGUL = re.compile(r"[\uac00-\ud7af]")
 
 
 def main() -> int:
-    url = (sys.argv[1] if len(sys.argv) > 1 else "https://changgi.github.io/recode/").rstrip("/") + "/"
+    url = (sys.argv[1] if len(sys.argv) > 1 else "https://changgi.github.io/formatcheck/").rstrip("/") + "/"
     results: list[tuple[str, bool, str]] = []
     errors: list[str] = []
 
@@ -42,34 +42,32 @@ def main() -> int:
 
         check("HTTP 200", resp is not None and resp.status == 200, str(resp.status if resp else "none"))
         check("h1 하나", page.locator("h1").count() == 1)
-        check("표본 87.9", abs(float(page.inner_text("#score")) - 87.9) < 0.05, page.inner_text("#score"))
-        check("등급 B", page.inner_text("#grade") == "B", page.inner_text("#grade"))
-        check("발견 3건", page.locator("#findings li").count() == 3, str(page.locator("#findings li").count()))
-        check("줄 7행", page.locator("#line-table tbody tr").count() == 7, str(page.locator("#line-table tbody tr").count()))
-        fixed = page.input_value("#fixed-text")
-        check("복원문 한글", "기록관리 교육 운영 계획" in fixed, fixed[:26])
-        check("7번째 줄 비움", fixed.split("\n")[6].strip() == "", repr(fixed.split("\n")[6][:16]))
+        check("표본 69.7", abs(float(page.inner_text("#score")) - 69.7) < 0.05, page.inner_text("#score"))
+        check("등급 D", page.inner_text("#grade") == "D", page.inner_text("#grade"))
+        check("발견 6건", page.locator("#findings li").count() == 6, str(page.locator("#findings li").count()))
+        check("포맷 표 9행", page.locator("#fmt-table tbody tr").count() == 9, str(page.locator("#fmt-table tbody tr").count()))
+        check("계획 5묶음", page.locator("#plan-list .plancard").count() == 5, str(page.locator("#plan-list .plancard").count()))
 
-        page.click("#sample-web")
-        page.wait_for_function("document.querySelector('#score').textContent.trim() === '98.5'", timeout=20000)
-        check("웹 표본 98.5 A+", page.inner_text("#score") == "98.5" and page.inner_text("#grade") == "A+", page.inner_text("#score"))
-        page.click("#sample-lost")
-        page.wait_for_function("document.querySelector('#score').textContent.trim() === '0.6'", timeout=20000)
-        check("손실 표본 0.6 F", page.inner_text("#score") == "0.6" and page.inner_text("#grade") == "F", page.inner_text("#score"))
+        page.click("#sample-clean")
+        page.wait_for_function("document.querySelector('#score').textContent.trim() === '97.6'", timeout=20000)
+        check("정리된 목록 97.6 A+", page.inner_text("#score") == "97.6" and page.inner_text("#grade") == "A+", page.inner_text("#score"))
+        page.click("#sample-legacy")
+        page.wait_for_function("document.querySelector('#score').textContent.trim() === '47.0'", timeout=20000)
+        check("옛 목록 47.0 F", page.inner_text("#score") == "47.0" and page.inner_text("#grade") == "F", page.inner_text("#score"))
 
-        page.fill("#doc-text", "\u00ed\u0095\u009c\u00ea\u00b8\u0080 \u00ea\u00b8\u00b0\u00eb\u00a1\u009d\u00ea\u00b4\u0080\u00eb\u00a6\u00ac")
+        page.fill("#doc-text", "2026/보고서.pdf")
         page.click("#run-btn")
         page.wait_for_timeout(400)
-        check("직접 입력 복원", page.input_value("#fixed-text") == "한글 기록관리", page.input_value("#fixed-text"))
+        check("직접 입력 1건", page.inner_text("#k-files") == "1", page.inner_text("#k-files"))
 
-        page.click("#sample-doc-2")
-        page.wait_for_function("document.querySelector('#score').textContent.trim() === '87.9'", timeout=20000)
+        page.click("#sample-mixed-2")
+        page.wait_for_function("document.querySelector('#score').textContent.trim() === '69.7'", timeout=20000)
         with page.expect_download(timeout=20000) as dl:
             page.click("#export-csv")
         check("CSV 내려받기", dl.value.suggested_filename.endswith(".csv"), dl.value.suggested_filename)
         with page.expect_download(timeout=20000) as dl2:
-            page.click("#export-bom")
-        check("BOM 내려받기", dl2.value.suggested_filename.endswith(".txt"), dl2.value.suggested_filename)
+            page.click("#export-md")
+        check("Markdown 내려받기", dl2.value.suggested_filename.endswith(".md"), dl2.value.suggested_filename)
         page.click("#copy-report")
         page.wait_for_timeout(300)
 
@@ -82,12 +80,12 @@ def main() -> int:
         check("영문 html lang", en.evaluate("document.documentElement.lang") == "en", en.evaluate("document.documentElement.lang"))
         chrome = en.evaluate("""() => {
             const clone = document.body.cloneNode(true);
-            clone.querySelectorAll('textarea,pre,noscript,script,style,td.line-sample').forEach(el => el.remove());
+            clone.querySelectorAll('textarea,pre,noscript,script,style,td.path').forEach(el => el.remove());
             return clone.innerText;
         }""")
         ratio = len(HANGUL.findall(chrome)) / max(1, len(re.findall(r"[A-Za-z\uac00-\ud7af]", chrome)))
         check("영문 UI 한글 0.1% 미만", ratio < 0.001, f"{ratio:.4f}")
-        check("영문 표본 87.9", en.inner_text("#score") == "87.9", en.inner_text("#score"))
+        check("영문 표본 69.7", en.inner_text("#score") == "69.7", en.inner_text("#score"))
         check("영문 콘솔 0", len(err2) == 0, "; ".join(err2[:2]))
         en.close()
 
